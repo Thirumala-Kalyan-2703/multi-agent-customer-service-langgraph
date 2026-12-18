@@ -1,11 +1,10 @@
 from src.graph import graph
 
-question = "Where is my order?"
-
 result = graph.invoke({
-    "question": question,
+    "question": "Where is my order?",
     "intent": "",
-    "answer": ""
+    "answer": "",
+    "customer_email": "rahul@gmail.com"
 })
 
 print("\nCustomer Question:", result["question"])

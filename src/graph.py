@@ -1,8 +1,8 @@
 from typing import TypedDict, Literal
-
 from langgraph.graph import StateGraph, START, END
-
 from src.llm import llm
+from src.database.crud import get_order_details
+import json
 
 
 # 1. Define shared state
@@ -10,6 +10,7 @@ class AgentState(TypedDict):
     question: str
     intent: str
     answer: str
+    customer_email: str
 
 
 # 2. Router node
@@ -29,23 +30,42 @@ def router_node(state: AgentState):
 def route_request(state: AgentState) -> Literal["order_support", "faq"]:
     return state["intent"]
 
-
 # 4. Order support agent node
 def order_support_node(state: AgentState):
 
+    # Step 1: Retrieve customer orders from SQL
+    customer_email = state["customer_email"]
+
+    order_details = get_order_details(customer_email)
+
+    # Step 2: Handle missing customer
+    if "error" in order_details:
+        return {
+            "answer": order_details["error"]
+        }
+
+    # Step 3: Convert database result into JSON
+    order_data = json.dumps(order_details, indent=2)
+
+    # Step 4: Send retrieved information to Groq
     prompt = f"""
     You are a customer order support assistant.
 
-    Help customers with order-related questions.
-    Do not invent order details.
-    If an order ID or database information is needed, ask the customer for it.
+    Answer the customer using ONLY the database information below.
+    Never invent order details.
 
-    Customer question: {state["question"]}
+    Customer question:
+    {state["question"]}
+
+    Database information:
+    {order_data}
     """
 
     response = llm.invoke(prompt)
 
-    return {"answer": response.content}
+    return {
+        "answer": response.content
+    }
 
 
 # 5. FAQ agent node

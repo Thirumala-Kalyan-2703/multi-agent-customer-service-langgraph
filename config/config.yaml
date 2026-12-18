@@ -1,0 +1,27 @@
+
+project:
+  name: multi-agent-customer-service
+  version: "1.0.0"
+
+llm:
+  provider: groq
+  model: openai/gpt-oss-120b
+  temperature: 0
+
+embeddings:
+  provider: huggingface
+  model: sentence-transformers/all-MiniLM-L6-v2
+
+database:
+  provider: sqlite
+  url: sqlite:///data/customer_orders.db
+
+vector_store:
+  provider: chroma
+  collection_name: customer_support
+  persist_directory: data/chroma_db
+
+rag:
+  chunk_size: 500
+  chunk_overlap: 100
+  top_k: 3
